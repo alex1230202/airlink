@@ -1,0 +1,180 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AirLink / OFDM 链路验证</title>
+<style>
+:root{color-scheme:dark;--bg:#0b151a;--panel:#112128;--line:#294147;--sub:#a9bcc0;--ink:#edf6f5;--lime:#b9f28b;--teal:#62e4cc}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% 0,#1c3b35 0,transparent 38%),var(--bg);color:var(--ink);font:15px/1.65 system-ui,sans-serif}header,main,footer{width:min(1120px, calc(100% - 38px));margin:auto}header{display:flex;justify-content:space-between;gap:12px;padding:24px 0;border-bottom:1px solid var(--line)}b.logo{letter-spacing:.18em;color:var(--lime)}.sys{color:var(--sub);font:12px ui-monospace,monospace;align-self:center}section{margin:35px 0}h1{font-size:clamp(34px,7vw,78px);line-height:1.02;margin:12px 0 16px;letter-spacing:-.045em}.intro{max-width:570px;color:var(--sub)}.eyebrow{color:var(--teal);font:12px ui-monospace,monospace;letter-spacing:.16em}.kpis,.plots{display:grid;gap:14px;grid-template-columns:repeat(3,1fr)}.plots{grid-template-columns:1fr 1fr}.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:21px;min-width:0}.kpi span{color:var(--sub)}.kpi strong{display:block;color:var(--lime);font:700 clamp(23px,4.5vw,45px)/1.25 ui-monospace,monospace;margin:8px 0}.title{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}h2,h3{margin:0}h2{font-size:23px}h3{font-size:18px}select,button{background:#162b30;border:1px solid #425c60;border-radius:8px;color:var(--ink);padding:7px 10px;font:inherit}button[aria-pressed=false]{opacity:.65}button:focus-visible,select:focus-visible{outline:2px solid var(--lime)}.legend{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;font-size:12px}.legend i{display:inline-block;margin-right:5px;width:8px;height:8px;border-radius:50%}svg{width:100%;height:auto;display:block}svg text{font:12px ui-monospace,monospace;fill:var(--sub)}.sub{color:var(--sub);font-size:13px}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;text-align:left;white-space:nowrap;font-variant-numeric:tabular-nums}th,td{padding:9px 10px;border-bottom:1px solid var(--line)}th{color:var(--sub);font-weight:500}.badge{display:inline-block;color:var(--lime);background:#223b2d;padding:2px 8px;border-radius:5px}.flow{display:flex;gap:8px;flex-wrap:wrap}.flow span{padding:6px 10px;border-radius:6px;background:#162b30;font-size:13px}footer{border-top:1px solid var(--line);padding:16px 0 25px;color:var(--sub)}@media(max-width:620px){.plots{grid-template-columns:1fr}.kpis{gap:7px}.panel{padding:13px}.kpi span{font-size:12px}}
+</style></head><body>
+<header><b class="logo">◈ AIRLINK</b><span class="sys">PHY LAB / 1.4　·　OFFLINE</span></header>
+<main>
+<section><div class="eyebrow">C++20 / PACKET RECEIVER / VERIFIED RUN</div><h1>OFDM 链路验证</h1><p class="intro">从不知道起点的 IQ 流中找回数据包。切换信噪比检查误帧、条件误码、频偏估计与运行时间；点击图例可隔离对照曲线。</p>
+<div class="flow"><span>01 短前导检测</span><span>02 长训练精同步</span><span>03 导频与均衡</span><span>04 Viterbi</span><span>05 CRC 验证</span></div></section>
+<section class="kpis" aria-live="polite"><div class="panel kpi"><span id="snr-label">信噪比</span><strong id="snr-value">—</strong></div><div class="panel kpi"><span>盲接收 · 编码</span><strong id="main-code">—</strong></div><div class="panel kpi"><span>理想参考 · 编码</span><strong id="main-ideal">—</strong></div></section>
+<section class="panel" id="retry-section" hidden>
+<div class="title"><div><div class="eyebrow">NEW IN V1.4</div><h2>重收速度与长流验证</h2></div>
+<label>批次 <select id="retry-case"></select></label></div>
+<div id="retry-bars" class="kpis" style="margin:14px 0" aria-live="polite"></div>
+<div class="scroll"><table><thead><tr><th>接收方式</th><th>正确</th><th>每帧平均译码次数</th><th>局部重收</th><th>完整搜索</th><th>P95</th></tr></thead><tbody id="retry-rows"></tbody></table></div>
+<p class="sub">交替顺序处理同一批 IQ；P95 包含接收机创建、供样、重收与回调，不含 IQ 合成和文件 I/O。</p>
+<h3>长流压力测试</h3>
+<div class="scroll"><table><thead><tr><th>输入分块</th><th>IQ 样本</th><th>正确包</th><th>误接收</th><th>峰值待处理样本</th></tr></thead><tbody id="soak-rows"></tbody></table></div></section>
+<section class="panel" id="diag-section" hidden>
+<div class="title"><div><div class="eyebrow">NEW IN V1.3</div><h2>低信噪比丢包归因</h2></div>
+<label>选择测试批次 <select id="diag-case"></select></label></div>
+<div id="diag-bars" class="plots" style="margin:14px 0"></div>
+<div class="scroll"><table><thead><tr><th>接收方式</th><th>正确</th><th>前端/帧头失败</th><th>截断</th><th>载荷 CRC 失败</th><th>错误字节已过 CRC</th><th>重收成功</th><th>P95</th></tr></thead><tbody id="diag-rows"></tbody></table></div>
+<p class="sub">同批 IQ 比较。v1.3 从全帧导频拟合一个时钟速率，只在本地窗口与固定窗口都未通过时重收一次。“已知时钟”注入真实仿真误差，仅作对照，不能当作盲接收成绩。P95 不包含已知速率对照的预处理。</p>
+</section>
+<section class="panel" id="clock-section" hidden>
+<div class="title"><div><div class="eyebrow">NEW IN V1.2</div><h2>采样时钟失配</h2></div>
+<div><label>信噪比 <select id="clock-snr"></select></label> <label>时钟误差 <select id="clock-offset"></select></label></div></div>
+<div class="legend"><span><i style="background:#62e4cc"></i>导频跟踪</span><span><i style="background:#f5a769"></i>固定 FFT 窗</span></div>
+<svg id="clock-chart" role="img" aria-label="时钟失配和正确包比例" viewBox="0 0 780 255"></svg>
+<p class="sub">横轴：采样时钟失配（ppm）。每帧载荷 1024 字节。两种方式用同一批带多径和载波频偏的采样比较。</p>
+<div class="scroll"><table><thead><tr><th>接收模式</th><th>正确包数</th><th>时钟平均绝对误差</th><th>P95 处理时间</th></tr></thead><tbody id="clock-rows"></tbody></table></div>
+</section>
+<section class="panel" id="acquisition" hidden>
+<div class="title"><div><div class="eyebrow">NEW IN V1.1</div><h2>大频偏捕获</h2></div>
+<div><label>信噪比 <select id="cfo-snr"></select></label> <label>频偏 <select id="cfo-offset"></select></label></div></div>
+<div class="legend"><span><i style="background:#62e4cc"></i>宽搜索 v1.1</span><span><i style="background:#f5a769"></i>窄搜索 v1.0</span></div>
+<svg id="cfo-chart" role="img" aria-label="不同频偏下的正确包比例，单位为子载波间隔" viewBox="0 0 780 255"></svg>
+<p class="sub">横轴：频偏 ÷ 子载波间隔。两种算法对同一组 IQ 解包；以 CRC 通过且有效载荷逐字节相同计为成功。</p>
+<div class="scroll"><table><thead><tr><th>接收模式</th><th>正确包数</th><th>频偏平均绝对误差</th><th>P95 处理时间</th></tr></thead><tbody id="cfo-rows"></tbody></table></div>
+</section>
+<section class="panel"><div class="title"><h2>误帧率 · FER</h2><label>信噪比 <select id="snr"></select></label></div>
+<div class="legend" id="legend"></div><svg id="chart" role="img" aria-label="误帧率随信噪比变化，纵轴为线性百分比" viewBox="0 0 780 275"></svg>
+<p class="sub">线性纵轴。纵向虚线表示当前选择。0% 仅表示本批样本未见失败；不是理论零误帧。理想参考额外知道真实帧位置、频偏、信道和载荷配置。</p>
+<div class="scroll"><table><thead><tr><th>接收模式</th><th>正确包数</th><th>FER</th><th>条件 BER</th><th>平均 EVM</th><th>P95 处理时间</th></tr></thead><tbody id="points"></tbody></table></div></section>
+<section id="demo" class="plots" hidden><div class="panel"><h3>均衡后的星座</h3><p id="sample" class="sub"></p><svg id="scatter" role="img" aria-label="示例数据包的均衡星座" viewBox="0 0 360 260"></svg></div><div class="panel"><h3>估计信道幅频响应</h3><p class="sub">子载波编号 −26 至 +26，跳过 DC；幅值未做功率校准。</p><svg id="channel" role="img" aria-label="估计信道幅频响应" viewBox="0 0 360 260"></svg></div></section>
+<section class="panel"><h3>如何读这组数据</h3><p class="sub">FER 把所有未恢复原始字节的发射帧算作失败，包含没检测到或帧头错误。条件 BER 只统计有匹配序号和长度的解码载荷，包括载荷 CRC 失败的帧，不能替代全流 BER。EVM 相对最近 QPSK 点，不是与发射真值逐点比对。P95 是离线逐帧处理时长，不含硬件采样或 I/O，也不是空口时延。</p></section>
+</main><footer>AIRLINK　/　离线仿真 · 自定义 PHY · 非 802.11 互通验证</footer>
+<script id="payload" type="application/json">%%DATA%%</script>
+<script>
+'use strict';
+const {rows,demo,cfo,clock,diagnosis,retry,soak}=JSON.parse(document.getElementById('payload').textContent);
+const $=s=>document.getElementById(s), esc=String;
+const info={
+ coded:['编码 / MMSE','#b9f28b'],uncoded:['无载荷编码','#f5a769'],no_cfo:['关闭频偏补偿','#f18fb1'],ideal_csi:['理想参考','#62e4cc'],zf:['编码 / ZF','#aca4f2']
+};
+const modes=Object.keys(info), show=new Set(modes.filter(m=>m!=='zf'));
+const snrs=[...new Set(rows.map(r=>r.snr_db))].sort((a,b)=>a-b);
+const pct=x=>x===null?'—':(100*x).toFixed(x===0?0:2)+'%';
+const time=x=>x===null?'—':x.toFixed(3)+' ms';
+const cur=()=>Number($('snr').value);
+$('snr').replaceChildren(...snrs.map(n=>new Option(n+' dB',n)));
+$('snr').value=snrs.includes(8)?8:snrs[0];
+for(const m of modes){
+ const b=document.createElement('button');b.type='button';b.innerHTML='<i style="background:'+info[m][1]+'"></i>'+info[m][0];
+ b.setAttribute('aria-pressed',show.has(m));b.onclick=()=>{show.has(m)?show.delete(m):show.add(m);b.setAttribute('aria-pressed',show.has(m));render();};$('legend').append(b);
+}
+function render(){
+ const r=rows.filter(x=>x.snr_db===cur()), find=m=>r.find(x=>x.mode===m), display=m=>{const f=find(m);return f?f.accepted+'/'+f.frames:'—';};
+ $('snr-value').textContent=cur()+' dB';$('main-code').textContent=display('coded');$('main-ideal').textContent=display('ideal_csi');
+ $('points').replaceChildren(...modes.map(m=>{
+   const f=find(m);if(!f)return document.createElement('tr');
+   const tr=document.createElement('tr');for(const v of [info[m][0],display(m),pct(f.fer),pct(f.conditional_ber),pct(f.mean_evm),time(f.p95_ms)]){
+     const td=document.createElement('td');td.textContent=esc(v);tr.append(td);
+   }return tr;
+ }));
+ const X=n=>58+((n-snrs[0])/(snrs.at(-1)-snrs[0]||1))*690,Y=f=>228-201*f;
+ let svg='';
+ for(const f of [0,.25,.5,.75,1]) svg+='<path d="M58 '+Y(f)+'H748" stroke="#294147"/><text x="7" y="'+(Y(f)+4)+'">'+Math.round(f*100)+'%</text>';
+ for(const n of snrs) svg+='<text x="'+X(n)+'" y="253" text-anchor="middle">'+n+'</text>';
+ svg+='<path d="M'+X(cur())+' 22V228" stroke="#a9bcc0" stroke-dasharray="4 5"/>';
+ for(const m of ['uncoded','no_cfo','ideal_csi','coded','zf'])if(show.has(m)){
+   const rs=rows.filter(x=>x.mode===m).sort((a,b)=>a.snr_db-b.snr_db), c=info[m][1];
+   svg+='<polyline points="'+rs.map(x=>X(x.snr_db)+','+Y(x.fer)).join(' ')+'" fill="none" stroke="'+c+'" stroke-width="3"/>';
+   svg+=rs.map(x=>'<circle cx="'+X(x.snr_db)+'" cy="'+Y(x.fer)+'" r="'+(x.snr_db===cur()?6:3)+'" fill="'+c+'"><title>'+x.snr_db+' dB · '+pct(x.fer)+'</title></circle>').join('');
+ }
+ $('chart').innerHTML=svg;
+}
+$('snr').onchange=render;render();
+function comparison({dataset, section, key, field, error, unit, initial, ticks, series}){
+ if(!dataset.length)return;
+ $(section).hidden=false;
+ const levels=[...new Set(dataset.map(d=>d.snr_db))].sort((a,b)=>a-b);
+ const offsets=[...new Set(dataset.map(d=>d[field]))].sort((a,b)=>a-b);
+ const snr=$(key+'-snr'), offsetPicker=$(key+'-offset');
+ snr.replaceChildren(...levels.map(x=>new Option(x+' dB',x)));
+ offsetPicker.replaceChildren(...offsets.map(x=>new Option((x>0?'+':'')+x,x)));
+ snr.value=levels.at(-1);offsetPicker.value=offsets.includes(initial)?initial:offsets.at(-1);
+ const x=n=>58+690*(n-offsets[0])/(offsets.at(-1)-offsets[0]||1), y=n=>215-177*n;
+ function draw(){
+   const level=Number(snr.value), offset=Number(offsetPicker.value);
+   const data=dataset.filter(d=>d.snr_db===level);
+   let points=[0,.25,.5,.75,1].map(f=>'<path d="M58 '+y(f)+'H748" stroke="#294147"/><text x="7" y="'+(y(f)+4)+'">'+Math.round(f*100)+'%</text>').join('');
+   for(const tick of ticks)points+='<text x="'+x(tick)+'" y="239" text-anchor="middle">'+tick+'</text>';
+   points+='<path d="M'+x(offset)+' 26V215" stroke="#a9bcc0" stroke-dasharray="4 5"/>';
+   const body=$(key+'-rows');body.replaceChildren();
+   for(const [mode,label,color] of series){
+     const rs=data.filter(d=>d.mode===mode).sort((a,b)=>a[field]-b[field]);
+     points+='<polyline fill="none" stroke-width="3" stroke="'+color+'" points="'+rs.map(d=>x(d[field])+','+y(d.accepted/d.frames)).join(' ')+'"/>';
+     points+=rs.map(d=>'<circle cx="'+x(d[field])+'" cy="'+y(d.accepted/d.frames)+'" r="'+(d[field]===offset?6:3)+'" fill="'+color+'"><title>'+d[field]+' : '+d.accepted+'/'+d.frames+'</title></circle>').join('');
+     const d=rs.find(d=>d[field]===offset);if(!d)continue;
+     const tr=document.createElement('tr');
+     for(const v of [label,d.accepted+'/'+d.frames,d[error]===null?'—':d[error].toFixed(unit==='ppm'?1:4)+' '+unit,time(d.p95_ms)]){
+       const td=document.createElement('td');td.textContent=v;tr.append(td);
+     }
+     body.append(tr);
+   }
+   $(key+'-chart').innerHTML=points;
+ }
+ snr.onchange=draw;offsetPicker.onchange=draw;draw();
+}
+comparison({dataset:cfo,section:'acquisition',key:'cfo',field:'cfo_bins',error:'mean_cfo_abs_error',unit:'子载波',initial:4.8,
+ ticks:[-5,-3,-1,0,1,3,5],series:[['narrow','窄搜索 v1.0','#f5a769'],['wide','宽搜索 v1.1','#62e4cc']]});
+comparison({dataset:clock,section:'clock-section',key:'clock',field:'clock_ppm',error:'mean_ppm_abs_error',unit:'ppm',initial:100,
+ ticks:[-4000,-2000,0,2000,4000],series:[['fixed','固定 FFT 窗','#f5a769'],['tracked','导频跟踪','#62e4cc']]});
+if(diagnosis.length){
+ const order=['fixed','local_v12','refined_v13','known_rate'];
+ const labels={fixed:'固定窗口',local_v12:'v1.2 局部跟踪',refined_v13:'v1.3 全帧拟合',known_rate:'已知时钟（对照）'};
+ const key=d=>[d.cohort,d.snr,d.ppm].join(':');
+ const cases=[...new Map(diagnosis.map(d=>[key(d),d])).values()];
+ $('diag-section').hidden=false;
+ $('diag-case').replaceChildren(...cases.map(d=>new Option((d.cohort==='holdout'?'留出组':'原批次')+' · '+d.snr+' dB · '+(d.ppm>0?'+':'')+d.ppm+' ppm',key(d))));
+ $('diag-case').value=cases.some(d=>key(d)==='original:14:100')?'original:14:100':key(cases[0]);
+ function redraw(){
+   const rows=diagnosis.filter(d=>key(d)===$('diag-case').value).sort((a,b)=>order.indexOf(a.mode)-order.indexOf(b.mode));
+   $('diag-rows').replaceChildren(...rows.map(d=>{
+     const tr=document.createElement('tr');
+     for(const v of [labels[d.mode],d.accepted+'/'+d.count,d.front,d.truncated,d.crc,d.wrong,d.rescued,time(d.p95)]){
+       const td=document.createElement('td');td.textContent=v;tr.append(td);
+     }return tr;
+   }));
+   $('diag-bars').replaceChildren(...rows.filter(d=>['local_v12','refined_v13'].includes(d.mode)).map(d=>{
+      const card=document.createElement('div');card.className='panel kpi';const label=document.createElement('span');label.textContent=labels[d.mode];
+      const value=document.createElement('strong');value.textContent=d.accepted+'/'+d.count;card.append(label,value);return card;
+   }));
+ }
+ $('diag-case').onchange=redraw;redraw();
+}
+if(retry.length){
+ const order=['v13_reference','fast_trellis_only','v14_local_retry'];
+ const labels={v13_reference:'v1.3 完整重搜',fast_trellis_only:'仅加速译码',v14_local_retry:'v1.4 局部重收'};
+ const key=d=>[d.cohort,d.snr,d.ppm].join(':');
+ const cases=[...new Map(retry.map(d=>[key(d),d])).values()];
+ $('retry-section').hidden=false;
+ const append=(element,values)=>{const tr=document.createElement('tr');for(const v of values){const td=document.createElement('td');td.textContent=v;tr.append(td);}element.append(tr);};
+ $('retry-case').replaceChildren(...cases.map(d=>new Option((d.cohort==='holdout'?'留出组':'原批次')+' · '+d.snr+' dB · '+(d.ppm>0?'+':'')+d.ppm+' ppm',key(d))));
+ $('retry-case').value=cases.some(d=>key(d)==='original:14:100')?'original:14:100':key(cases[0]);
+ function drawRetry(){
+   const data=retry.filter(d=>key(d)===$('retry-case').value).sort((a,b)=>order.indexOf(a.mode)-order.indexOf(b.mode));
+   $('retry-rows').replaceChildren();
+   for(const d of data)append($('retry-rows'),[labels[d.mode],d.accepted+'/'+d.count,d.decodes.toFixed(2),d.local,d.full,time(d.p95)]);
+   $('retry-bars').replaceChildren(...data.map(d=>{
+      const card=document.createElement('div');card.className='panel kpi';const label=document.createElement('span');label.textContent=labels[d.mode];
+      const value=document.createElement('strong');value.textContent=d.p95.toFixed(2)+' ms';card.append(label,value);return card;
+   }));
+ }
+ $('retry-case').onchange=drawRetry;drawRetry();
+ for(const r of soak)append($('soak-rows'),[r.chunk,r.samples,r.good_packets_exact+'/'+r.good_packets_expected,r.unexpected_accepted,r.peak_buffer]);
+}
+if(demo){
+ $('demo').removeAttribute('hidden');
+ $('sample').textContent='示例帧 #'+demo.seq+' · CFO '+demo.cfo_bins.toFixed(3)+' 子载波 · EVM '+pct(demo.evm_rms);
+ $('scatter').innerHTML='<path d="M55 130H305 M180 12V248" stroke="#41636b"/>'+demo.constellation.map(([x,y])=>'<circle cx="'+Math.max(57,Math.min(303,180+x*91))+'" cy="'+Math.max(14,Math.min(246,130-y*91))+'" r="2.3" fill="#62e4cc" opacity=".53"/>').join('');
+ const c=demo.channel_abs, max=Math.max(1,...c)*1.1;
+ const x=k=>25+(k+26)/52*320, y=v=>228-(v/max)*206;
+ $('channel').innerHTML='<path d="M25 22V228H345 M25 125H345" fill="none" stroke="#41636b"/><text x="25" y="249">−26</text><text x="317" y="249">+26</text>'+
+ [-1,1].map(side=>'<polyline points="'+Array.from({length:26},(_,j)=>side<0?j-26:j+1).map(k=>x(k)+','+y(c[(k+64)%64])).join(' ')+'" fill="none" stroke="#b9f28b" stroke-width="3"/>').join('');
+}else{$('demo').style.display='none';}
+</script></body></html>

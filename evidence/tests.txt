@@ -1,0 +1,50 @@
+g++ -Iinclude -O3 -std=c++20 -Wall -Wextra -Wpedantic tests/test.cpp src/airlink.cpp  -o build/test
+./build/test
+PASS unitary FFT vs slow direct DFT
+PASS CRC-32 published check value
+PASS independent exhaustive maximum-likelihood score for Viterbi
+PASS no padding at EOF, empty to max payload
+PASS nonzero phase, positive/negative CFO and multipath
+PASS chunk-invariant multi-frame stream, zero-gap and ring wrap
+PASS reference and butterfly trellis agree on noisy payload decisions
+PASS noise-only rejection
+PASS bad header and bad payload do not poison subsequent frames
+PASS truncated long burst followed by valid short burst
+PASS CFO ablation fails while blind receiver recovers
+PASS wide blind acquisition across modulo-2 boundaries
+PASS positive then negative wide CFO bursts without gap
+PASS clock tracking rescues maximum packets, both signs, no EOF padding
+PASS clock tracker resets between adjacent long bursts
+PASS clock mode keeps clean-clock weak-link baseline
+PASS clock mode rejects truncated packet and finds the next
+PASS blind whole-frame clock refit rescues the same weak packet
+PASS validation and idempotent finish
+python3 tests/reference.py build/airlink
+PASS C++ CF32 matches independent Python direct-DFT synthesis
+PASS independent CF32 with -3.73-bin CFO and echo; narrow reference fails
+PASS CLI rejects incomplete IQ and non-finite samples
+PASS independent Lanczos clock-mismatch capture; tracking restores all 1024 bytes
+Chromium 158.0.8127.0
+PASS real Chromium 1280px: render, select, toggle, no page overflow
+PASS real Chromium 390px: render, select, toggle, no page overflow
+
+AddressSanitizer + UndefinedBehaviorSanitizer (leaks not tested)
+PASS unitary FFT vs slow direct DFT
+PASS CRC-32 published check value
+PASS independent exhaustive maximum-likelihood score for Viterbi
+PASS no padding at EOF, empty to max payload
+PASS nonzero phase, positive/negative CFO and multipath
+PASS chunk-invariant multi-frame stream, zero-gap and ring wrap
+PASS reference and butterfly trellis agree on noisy payload decisions
+PASS noise-only rejection
+PASS bad header and bad payload do not poison subsequent frames
+PASS truncated long burst followed by valid short burst
+PASS CFO ablation fails while blind receiver recovers
+PASS wide blind acquisition across modulo-2 boundaries
+PASS positive then negative wide CFO bursts without gap
+PASS clock tracking rescues maximum packets, both signs, no EOF padding
+PASS clock tracker resets between adjacent long bursts
+PASS clock mode keeps clean-clock weak-link baseline
+PASS clock mode rejects truncated packet and finds the next
+PASS blind whole-frame clock refit rescues the same weak packet
+PASS validation and idempotent finish

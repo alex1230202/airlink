@@ -1,0 +1,30 @@
+name: AirLink PHY
+on: [push, pull_request]
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: make -j2 test
+      - run: make report
+      - uses: actions/upload-artifact@v4
+        with:
+          name: airlink-report
+          path: |
+            build/report.html
+            build/sweep.csv
+            build/cfo.csv
+            build/clock.csv
+            build/diagnosis.csv
+            build/retry.csv
+            build/soak.csv
+  cmake:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build --config Release
+      - run: ctest --test-dir build -C Release --output-on-failure

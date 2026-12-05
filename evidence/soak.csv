@@ -1,0 +1,4 @@
+chunk,samples,good_packets_expected,good_packets_exact,unexpected_accepted,reported_bad_crc,truncated,local_hits,full_searches,peak_buffer,ms
+1,1846851,120,120,0,80,1,115,39,14311,678.194
+197,1846851,120,120,0,80,1,115,39,14502,697.299
+4093,1846851,120,120,0,80,1,115,39,14556,735.814
